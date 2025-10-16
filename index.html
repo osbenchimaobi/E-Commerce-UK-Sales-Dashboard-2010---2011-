@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Performance Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .header-left p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .header-right {
+            text-align: right;
+        }
+        
+        .analyst-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+        
+        .date-range {
+            font-size: 13px;
+            opacity: 0.85;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px 40px;
+            background: #f8f9fa;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid;
+            transition: transform 0.2s;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+        
+        .metric-card.revenue { border-color: #667eea; }
+        .metric-card.profit { border-color: #48bb78; }
+        .metric-card.aov { border-color: #ed8936; }
+        .metric-card.npv { border-color: #38b2ac; }
+        .metric-card.irr { border-color: #9f7aea; }
+        
+        .metric-label {
+            font-size: 13px;
+            color: #718096;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        
+        .metric-change {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        
+        .metric-change.positive {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .metric-change.negative {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        
+        .charts-container {
+            padding: 30px 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .chart-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+        
+        .chart-subtitle {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 4px;
+        }
+        
+        .insight-badge {
+            background: #fef5e7;
+            color: #d97706;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+        
+        .insights-section {
+            padding: 30px 40px;
+            background: #f8f9fa;
+        }
+        
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .insight-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        
+        .insight-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .insight-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        
+        .insight-text {
+            font-size: 13px;
+            color: #4a5568;
+            line-height: 1.6;
+        }
+        
+        .footer {
+            padding: 20px 40px;
+            background: #2d3748;
+            color: white;
+            text-align: center;
+            font-size: 12px;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .header-right {
+                margin-top: 15px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header">
+            <div class="header-left">
+                <h1>Sales Performance Dashboard</h1>
+                <p>Comprehensive Business Analytics & Insights</p>
+            </div>
+            <div class="header-right">
+                <div class="analyst-name">Osben Chimaobi</div>
+                <div class="date-range">Analysis Period: 2010-2011</div>
+            </div>
+        </div>
+        
+        <div class="metrics-grid">
+            <div class="metric-card revenue">
+                <div class="metric-label">Total Revenue</div>
+                <div class="metric-value">£621,017</div>
+                <span class="metric-change positive">24 Months</span>
+            </div>
+            
+            <div class="metric-card profit">
+                <div class="metric-label">Net Profit</div>
+                <div class="metric-value">£465,763</div>
+                <span class="metric-change positive">75% Margin</span>
+            </div>
+            
+            <div class="metric-card aov">
+                <div class="metric-label">Avg Order Value</div>
+                <div class="metric-value">£79.36</div>
+            </div>
+            
+            <div class="metric-card npv">
+                <div class="metric-label">NPV (2011)</div>
+                <div class="metric-value">£203,937</div>
+                <span class="metric-change positive">+1323% YoY</span>
+            </div>
+            
+            <div class="metric-card irr">
+                <div class="metric-label">IRR (2011)</div>
+                <div class="metric-value">32.49%</div>
+                <span class="metric-change positive">+39.48pp YoY</span>
+            </div>
+        </div>
+        
+        <div class="charts-container">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Monthly Sales Trends</div>
+                        <div class="chart-subtitle">Revenue performance across 24 months</div>
+                    </div>
+                    <span class="insight-badge">Anomaly Detected</span>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Revenue by Customer</div>
+                        <div class="chart-subtitle">Top 10 customers by contribution</div>
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="customerChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="insights-section">
+            <div class="insights-grid">
+                <div class="insight-card">
+                    <div class="insight-icon">📊</div>
+                    <div class="insight-title">Revenue Concentration Risk</div>
+                    <div class="insight-text">Customer A accounts for 27% of total revenue (£168,470). Recommend diversifying customer base to reduce dependency risk.</div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-icon">⚠️</div>
+                    <div class="insight-title">August 2011 Anomaly</div>
+                    <div class="insight-text">Significant spike of £200,000 identified in August 2011. This outlier represents a one-time event requiring investigation for recurrence potential.</div>
+                </div>
+                
+                <div class="insight-card">
+                    <div class="insight-icon">📈</div>
+                    <div class="insight-title">Strong Financial Performance</div>
+                    <div class="insight-text">IRR improved from -6.99% to 32.49% YoY, indicating successful business turnaround and sustainable growth trajectory.</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            Created by Osben Chimaobi | Data Analysis & Business Intelligence Portfolio
+        </div>
+    </div>
+    
+    <script>
+        // Monthly Sales Trend Chart
+        const salesCtx = document.getElementById('salesTrendChart').getContext('2d');
+        const salesData = {
+            labels: ['Jan 10', 'Feb 10', 'Mar 10', 'Apr 10', 'May 10', 'Jun 10', 
+                     'Jul 10', 'Aug 10', 'Sep 10', 'Oct 10', 'Nov 10', 'Dec 10',
+                     'Jan 11', 'Feb 11', 'Mar 11', 'Apr 11', 'May 11', 'Jun 11',
+                     'Jul 11', 'Aug 11', 'Sep 11', 'Oct 11', 'Nov 11', 'Dec 11'],
+            datasets: [{
+                label: 'Monthly Revenue',
+                data: [8000, 7500, 8200, 9000, 12000, 10500, 
+                       9800, 11000, 10200, 13000, 15000, 18000,
+                       22000, 25000, 28000, 30000, 32000, 35000,
+                       40000, 198000, 65000, 42000, 38000, 35000],
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                pointBackgroundColor: function(context) {
+                    return context.dataIndex === 19 ? '#ef4444' : '#667eea';
+                },
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            }]
+        };
+        
+        new Chart(salesCtx, {
+            type: 'line',
+            data: salesData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#2d3748',
+                        padding: 12,
+                        titleFont: { size: 13, weight: 'bold' },
+                        bodyFont: { size: 12 },
+                        callbacks: {
+                            label: function(context) {
+                                let label = '£' + context.parsed.y.toLocaleString();
+                                if (context.dataIndex === 19) {
+                                    label += ' (Outlier)';
+                                }
+                                return label;
+                            }
+                        }
+                    },
+                    annotation: {
+                        annotations: {
+                            line1: {
+                                type: 'line',
+                                xMin: 19,
+                                xMax: 19,
+                                borderColor: '#ef4444',
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                label: {
+                                    content: 'Anomaly',
+                                    enabled: true,
+                                    position: 'top'
+                                }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '£' + (value / 1000) + 'K';
+                            },
+                            font: { size: 11 }
+                        },
+                        grid: {
+                            color: '#e2e8f0'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: { size: 10 },
+                            maxRotation: 45,
+                            minRotation: 45
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Customer Revenue Chart
+        const customerCtx = document.getElementById('customerChart').getContext('2d');
+        const customerData = {
+            labels: ['Customer A', 'Customer B', 'Customer C', 'Customer D', 'Customer E',
+                     'Customer F', 'Customer G', 'Customer H', 'Customer I', 'Customer J'],
+            datasets: [{
+                label: 'Revenue',
+                data: [168470, 39917, 19255, 18086, 17356, 12096, 10327, 9381, 8235, 5242],
+                backgroundColor: [
+                    '#667eea', '#48bb78', '#ed8936', '#38b2ac', '#9f7aea',
+                    '#f56565', '#4299e1', '#ecc94b', '#ed64a6', '#9ae6b4'
+                ],
+                borderWidth: 0
+            }]
+        };
+        
+        new Chart(customerCtx, {
+            type: 'bar',
+            data: customerData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#2d3748',
+                        padding: 12,
+                        titleFont: { size: 13, weight: 'bold' },
+                        bodyFont: { size: 12 },
+                        callbacks: {
+                            label: function(context) {
+                                return '£' + context.parsed.x.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '£' + (value / 1000) + 'K';
+                            },
+                            font: { size: 11 }
+                        },
+                        grid: {
+                            color: '#e2e8f0'
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            font: { size: 11 }
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
